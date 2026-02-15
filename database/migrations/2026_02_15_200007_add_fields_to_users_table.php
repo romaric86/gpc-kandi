@@ -1,15 +1,17 @@
 <?php
-
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-
 return new class extends Migration
 {
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('prenom', 100)->nullable()->after('name');
+            $table->renameColumn('name', 'nom');
+        });
+
+        Schema::table('users', function (Blueprint $table) {
+            $table->string('prenom', 100)->nullable()->after('nom');
             $table->enum('role', [
                 'admin',
                 'gestionnaire_patrimoine',
@@ -24,12 +26,15 @@ return new class extends Migration
             $table->timestamp('last_login_at')->nullable()->after('photo_path');
         });
     }
-
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
             $table->dropForeign(['service_id']);
             $table->dropColumn(['prenom', 'role', 'service_id', 'is_active', 'photo_path', 'last_login_at']);
+        });
+
+        Schema::table('users', function (Blueprint $table) {
+            $table->renameColumn('nom', 'name');
         });
     }
 };
