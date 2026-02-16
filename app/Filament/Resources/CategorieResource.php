@@ -7,7 +7,7 @@ use App\Enums\NatureEnum;
 use App\Enums\TypeCompteurEnum;
 use App\Models\Categorie;
 use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -15,14 +15,15 @@ use Filament\Tables\Table;
 class CategorieResource extends Resource
 {
     protected static ?string $model = Categorie::class;
-    protected static ?string $navigationIcon = 'heroicon-o-tag';
-    protected static ?string $navigationGroup = 'Administration';
-    protected static ?string $navigationLabel = 'Catégories de biens';
-    protected static ?string $modelLabel = 'Catégorie';
-    protected static ?string $pluralModelLabel = 'Catégories';
-    protected static ?int $navigationSort = 2;
+    public static function getNavigationIcon(): ?string { return 'heroicon-o-tag'; }
 
-    public static function form(Form $form): Form
+    public static function getNavigationGroup(): ?string { return 'Administration'; }
+    public static function getNavigationLabel(): string { return 'Catégories de biens'; }
+    public static function getModelLabel(): string { return 'Catégorie'; }
+    public static function getPluralModelLabel(): string { return 'Catégories'; }
+    public static function getNavigationSort(): ?int { return 2; }
+
+    public static function form(Schema $form): Schema
     {
         return $form->schema([
             Forms\Components\Section::make('Définition de la catégorie')

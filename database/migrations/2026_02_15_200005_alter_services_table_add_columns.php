@@ -1,5 +1,4 @@
 <?php
-
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -8,6 +7,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        Schema::table('services', function (Blueprint $table) {
+            $table->renameColumn('name', 'nom');
+        });
+
         Schema::table('services', function (Blueprint $table) {
             if (!Schema::hasColumn('services', 'responsable')) {
                 $table->string('responsable', 150)->nullable();
@@ -18,9 +21,6 @@ return new class extends Migration
             if (!Schema::hasColumn('services', 'is_active')) {
                 $table->boolean('is_active')->default(true);
             }
-            if (!Schema::hasColumn('services', 'created_at')) {
-                $table->timestamps();
-            }
         });
     }
 
@@ -28,6 +28,9 @@ return new class extends Migration
     {
         Schema::table('services', function (Blueprint $table) {
             $table->dropColumn(['responsable', 'localisation', 'is_active']);
+        });
+        Schema::table('services', function (Blueprint $table) {
+            $table->renameColumn('nom', 'name');
         });
     }
 };

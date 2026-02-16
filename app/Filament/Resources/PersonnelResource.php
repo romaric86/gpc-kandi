@@ -5,7 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\PersonnelResource\Pages;
 use App\Models\Personnel;
 use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -14,14 +14,15 @@ use Illuminate\Database\Eloquent\Builder;
 class PersonnelResource extends Resource
 {
     protected static ?string $model = Personnel::class;
-    protected static ?string $navigationIcon = 'heroicon-o-users';
-    protected static ?string $navigationGroup = 'Administration';
-    protected static ?string $navigationLabel = 'Personnel';
-    protected static ?string $modelLabel = 'Agent';
-    protected static ?string $pluralModelLabel = 'Personnel';
-    protected static ?int $navigationSort = 3;
+    public static function getNavigationIcon(): ?string { return 'heroicon-o-users'; }
 
-    public static function form(Form $form): Form
+    public static function getNavigationGroup(): ?string { return 'Administration'; }
+    public static function getNavigationLabel(): string { return 'Personnel'; }
+    public static function getModelLabel(): string { return 'Agent'; }
+    public static function getPluralModelLabel(): string { return 'Personnel'; }
+    public static function getNavigationSort(): ?int { return 3; }
+
+    public static function form(Schema $form): Schema
     {
         return $form->schema([
             Forms\Components\Section::make('Informations de l\'agent')

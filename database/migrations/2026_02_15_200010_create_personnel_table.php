@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('personnel', function (Blueprint $table) {
             $table->id();
-            $table->string('nom', 100);
+            $table->string('name', 100);
             $table->string('prenom', 100);
             $table->foreignId('service_id')->constrained('services')->cascadeOnUpdate()->restrictOnDelete();
             $table->string('fonction', 100)->nullable();
@@ -20,7 +20,7 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
             $table->timestamps();
 
-            $table->index(['nom', 'service_id']);
+            $table->index(['name', 'service_id']);
         });
     }
 

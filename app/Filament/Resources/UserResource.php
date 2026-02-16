@@ -6,7 +6,7 @@ use App\Filament\Resources\UserResource\Pages;
 use App\Enums\RoleEnum;
 use App\Models\User;
 use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -16,13 +16,14 @@ use Illuminate\Support\Facades\Hash;
 class UserResource extends Resource
 {
     protected static ?string $model = User::class;
-    protected static ?string $navigationIcon = 'heroicon-o-user-circle';
-    protected static ?string $navigationGroup = 'Administration';
-    protected static ?string $navigationLabel = 'Utilisateurs';
-    protected static ?string $modelLabel = 'Utilisateur';
-    protected static ?int $navigationSort = 10;
+    public static function getNavigationIcon(): ?string { return 'heroicon-o-user-circle'; }
 
-    public static function form(Form $form): Form
+    public static function getNavigationGroup(): ?string { return 'Administration'; }
+    public static function getNavigationLabel(): string { return 'Utilisateurs'; }
+    public static function getModelLabel(): string { return 'Utilisateur'; }
+    public static function getNavigationSort(): ?int { return 10; }
+
+    public static function form(Schema $form): Schema
     {
         return $form->schema([
             Forms\Components\Section::make('Compte utilisateur')

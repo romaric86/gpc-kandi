@@ -6,7 +6,7 @@ use App\Filament\Resources\FournisseurResource\Pages;
 use App\Enums\TypeFournisseurEnum;
 use App\Models\Fournisseur;
 use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -14,13 +14,14 @@ use Filament\Tables\Table;
 class FournisseurResource extends Resource
 {
     protected static ?string $model = Fournisseur::class;
-    protected static ?string $navigationIcon = 'heroicon-o-truck';
-    protected static ?string $navigationGroup = 'Administration';
-    protected static ?string $navigationLabel = 'Fournisseurs';
-    protected static ?string $modelLabel = 'Fournisseur';
-    protected static ?int $navigationSort = 4;
+    public static function getNavigationIcon(): ?string { return 'heroicon-o-truck'; }
 
-    public static function form(Form $form): Form
+    public static function getNavigationGroup(): ?string { return 'Administration'; }
+    public static function getNavigationLabel(): string { return 'Fournisseurs'; }
+    public static function getModelLabel(): string { return 'Fournisseur'; }
+    public static function getNavigationSort(): ?int { return 4; }
+
+    public static function form(Schema $form): Schema
     {
         return $form->schema([
             Forms\Components\Section::make('Informations du fournisseur')

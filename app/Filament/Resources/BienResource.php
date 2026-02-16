@@ -10,7 +10,7 @@ use App\Enums\NatureEnum;
 use App\Models\Bien;
 use App\Models\Categorie;
 use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -19,14 +19,15 @@ use Illuminate\Database\Eloquent\Builder;
 class BienResource extends Resource
 {
     protected static ?string $model = Bien::class;
-    protected static ?string $navigationIcon = 'heroicon-o-cube';
-    protected static ?string $navigationGroup = 'Patrimoine';
-    protected static ?string $navigationLabel = 'Biens';
-    protected static ?string $modelLabel = 'Bien';
-    protected static ?string $pluralModelLabel = 'Biens';
-    protected static ?int $navigationSort = 1;
+    public static function getNavigationIcon(): ?string { return 'heroicon-o-cube'; }
 
-    public static function form(Form $form): Form
+    public static function getNavigationGroup(): ?string { return 'Patrimoine'; }
+    public static function getNavigationLabel(): string { return 'Biens'; }
+    public static function getModelLabel(): string { return 'Bien'; }
+    public static function getPluralModelLabel(): string { return 'Biens'; }
+    public static function getNavigationSort(): ?int { return 1; }
+
+    public static function form(Schema $form): Schema
     {
         return $form->schema([
             Forms\Components\Section::make('Identification du bien')

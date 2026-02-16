@@ -16,7 +16,7 @@ return new class extends Migration
         Schema::table('categories', function (Blueprint $table) {
             $table->string('code', 10)->unique()->change();
             // Renommer nom en libelle
-            $table->renameColumn('nom', 'libelle');
+            $table->renameColumn('name', 'libelle');
         });
 
         Schema::table('categories', function (Blueprint $table) {
@@ -39,7 +39,7 @@ return new class extends Migration
         Schema::table('categories', function (Blueprint $table) {
             $table->dropColumn(['nature', 'type_compteur', 'description', 'is_active']);
             $table->renameColumn('duree_amortissement', 'duree_amortissement_ans');
-            $table->renameColumn('libelle', 'nom');
+            $table->renameColumn('libelle', 'name');
             $table->renameColumn('code', 'prefixe_code');
         });
     }
