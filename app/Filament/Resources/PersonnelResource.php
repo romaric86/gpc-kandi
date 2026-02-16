@@ -30,21 +30,21 @@ class PersonnelResource extends Resource
                     Forms\Components\TextInput::make('nom')
                         ->required()->maxLength(100),
                     Forms\Components\TextInput::make('prenom')
-                        ->label('Prénom')
+                        ->label('PrÃ©nom')
                         ->required()->maxLength(100),
                     Forms\Components\Select::make('service_id')
                         ->label('Service')
                         ->relationship('service', 'nom', fn (Builder $query) => $query->actif())
                         ->preload()->searchable()->required(),
                     Forms\Components\TextInput::make('fonction')
-                        ->maxLength(100)->placeholder('Ex: Chauffeur, Secrétaire'),
+                        ->maxLength(100)->placeholder('Ex: Chauffeur, SecrÃ©taire'),
                     Forms\Components\TextInput::make('telephone')
                         ->tel()->maxLength(20),
                     Forms\Components\TextInput::make('email')
                         ->email()->maxLength(255),
                     Forms\Components\Toggle::make('is_conducteur')
                         ->label('Est conducteur')
-                        ->helperText('Apparaîtra dans les dotations carburant'),
+                        ->helperText('ApparaÃ®tra dans les dotations carburant'),
                     Forms\Components\Toggle::make('is_active')
                         ->label('Actif')->default(true),
                 ])->columns(2),
@@ -56,7 +56,7 @@ class PersonnelResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('nom')->searchable()->sortable(),
-                Tables\Columns\TextColumn::make('prenom')->label('Prénom')->searchable(),
+                Tables\Columns\TextColumn::make('prenom')->label('PrÃ©nom')->searchable(),
                 Tables\Columns\TextColumn::make('service.nom')->label('Service')->sortable(),
                 Tables\Columns\TextColumn::make('fonction')->searchable(),
                 Tables\Columns\TextColumn::make('telephone'),
@@ -69,9 +69,9 @@ class PersonnelResource extends Resource
                 Tables\Filters\TernaryFilter::make('is_conducteur')->label('Conducteurs'),
                 Tables\Filters\TernaryFilter::make('is_active')->label('Statut'),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                \Filament\Actions\EditAction::make(),
+                \Filament\Actions\DeleteAction::make(),
             ]);
     }
 
@@ -84,3 +84,4 @@ class PersonnelResource extends Resource
         ];
     }
 }
+

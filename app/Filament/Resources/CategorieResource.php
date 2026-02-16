@@ -18,39 +18,39 @@ class CategorieResource extends Resource
     public static function getNavigationIcon(): ?string { return 'heroicon-o-tag'; }
 
     public static function getNavigationGroup(): ?string { return 'Administration'; }
-    public static function getNavigationLabel(): string { return 'Catégories de biens'; }
-    public static function getModelLabel(): string { return 'Catégorie'; }
-    public static function getPluralModelLabel(): string { return 'Catégories'; }
+    public static function getNavigationLabel(): string { return 'CatÃ©gories de biens'; }
+    public static function getModelLabel(): string { return 'CatÃ©gorie'; }
+    public static function getPluralModelLabel(): string { return 'CatÃ©gories'; }
     public static function getNavigationSort(): ?int { return 2; }
 
     public static function form(Schema $form): Schema
     {
         return $form->schema([
-            Forms\Components\Section::make('Définition de la catégorie')
+            Forms\Components\Section::make('DÃ©finition de la catÃ©gorie')
                 ->schema([
                     Forms\Components\TextInput::make('code')
                         ->required()
                         ->unique(ignoreRecord: true)
                         ->maxLength(10)
                         ->placeholder('Ex: VEH, MOTO, IT, LOG')
-                        ->helperText('Code court utilisé dans le code inventaire'),
+                        ->helperText('Code court utilisÃ© dans le code inventaire'),
                     Forms\Components\TextInput::make('libelle')
                         ->required()
                         ->maxLength(100)
-                        ->placeholder('Ex: Véhicules automobiles'),
+                        ->placeholder('Ex: VÃ©hicules automobiles'),
                     Forms\Components\Select::make('nature')
                         ->options(NatureEnum::class)
                         ->required()
                         ->live()
-                        ->helperText('Détermine le comportement: carburant, expiration, états...'),
+                        ->helperText('DÃ©termine le comportement: carburant, expiration, Ã©tats...'),
                     Forms\Components\Select::make('type_compteur')
                         ->options(TypeCompteurEnum::class)
                         ->default('aucun')
                         ->visible(fn (Forms\Get $get) => $get('nature') === 'motorise')
                         ->required(fn (Forms\Get $get) => $get('nature') === 'motorise')
-                        ->helperText('Km pour véhicules/motos, Heures pour groupes/engins'),
+                        ->helperText('Km pour vÃ©hicules/motos, Heures pour groupes/engins'),
                     Forms\Components\TextInput::make('duree_amortissement')
-                        ->label('Durée d\'amortissement (années)')
+                        ->label('DurÃ©e d\'amortissement (annÃ©es)')
                         ->required()
                         ->numeric()
                         ->minValue(1)
@@ -62,7 +62,7 @@ class CategorieResource extends Resource
                     Forms\Components\Toggle::make('is_active')
                         ->label('Actif')
                         ->default(true)
-                        ->helperText('Inactif = masqué dans les formulaires'),
+                        ->helperText('Inactif = masquÃ© dans les formulaires'),
                 ])->columns(2),
         ]);
     }
@@ -84,7 +84,7 @@ class CategorieResource extends Resource
                     ->color(fn (NatureEnum $state) => $state->color())
                     ->sortable(),
                 Tables\Columns\TextColumn::make('type_compteur')
-                    ->formatStateUsing(fn (?TypeCompteurEnum $state) => $state?->label() ?? '—')
+                    ->formatStateUsing(fn (?TypeCompteurEnum $state) => $state?->label() ?? 'â€”')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('duree_amortissement')
                     ->label('Amort.')
@@ -104,8 +104,8 @@ class CategorieResource extends Resource
                 Tables\Filters\TernaryFilter::make('is_active')
                     ->label('Statut'),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
+            ->recordActions([
+                \Filament\Actions\EditAction::make(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
@@ -123,3 +123,4 @@ class CategorieResource extends Resource
         ];
     }
 }
+

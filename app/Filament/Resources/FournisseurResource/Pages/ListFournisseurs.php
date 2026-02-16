@@ -8,3 +8,4 @@ class ListFournisseurs extends ListRecords
     protected static string $resource = FournisseurResource::class;
     protected function getHeaderActions(): array { return [Actions\CreateAction::make()]; }
 }
+

@@ -31,7 +31,7 @@ class UserResource extends Resource
                     Forms\Components\TextInput::make('nom')
                         ->required()->maxLength(100),
                     Forms\Components\TextInput::make('prenom')
-                        ->label('Prénom')->required()->maxLength(100),
+                        ->label('PrÃ©nom')->required()->maxLength(100),
                     Forms\Components\TextInput::make('email')
                         ->email()->required()
                         ->unique(ignoreRecord: true),
@@ -42,7 +42,7 @@ class UserResource extends Resource
                         ->dehydrated(fn ($state) => filled($state))
                         ->required(fn (string $operation): bool => $operation === 'create')
                         ->minLength(8)
-                        ->helperText('Min 8 car., 1 majuscule, 1 chiffre, 1 spécial'),
+                        ->helperText('Min 8 car., 1 majuscule, 1 chiffre, 1 spÃ©cial'),
                     Forms\Components\Select::make('role')
                         ->options(RoleEnum::class)
                         ->required(),
@@ -61,7 +61,7 @@ class UserResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('nom')->searchable()->sortable(),
-                Tables\Columns\TextColumn::make('prenom')->label('Prénom')->searchable(),
+                Tables\Columns\TextColumn::make('prenom')->label('PrÃ©nom')->searchable(),
                 Tables\Columns\TextColumn::make('email')->searchable(),
                 Tables\Columns\TextColumn::make('role')
                     ->badge()
@@ -70,7 +70,7 @@ class UserResource extends Resource
                 Tables\Columns\TextColumn::make('service.nom')->label('Service'),
                 Tables\Columns\IconColumn::make('is_active')->label('Actif')->boolean(),
                 Tables\Columns\TextColumn::make('last_login_at')
-                    ->label('Dernière connexion')
+                    ->label('DerniÃ¨re connexion')
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
             ])
@@ -78,9 +78,9 @@ class UserResource extends Resource
                 Tables\Filters\SelectFilter::make('role')->options(RoleEnum::class),
                 Tables\Filters\TernaryFilter::make('is_active')->label('Statut'),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                \Filament\Actions\EditAction::make(),
+                \Filament\Actions\DeleteAction::make(),
             ]);
     }
 
@@ -93,3 +93,4 @@ class UserResource extends Resource
         ];
     }
 }
+

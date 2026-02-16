@@ -34,13 +34,13 @@ class ServiceResource extends Resource
                     Forms\Components\TextInput::make('nom')
                         ->required()
                         ->maxLength(255)
-                        ->placeholder('Ex: Secrétariat Général'),
+                        ->placeholder('Ex: SecrÃ©tariat GÃ©nÃ©ral'),
                     Forms\Components\TextInput::make('responsable')
                         ->maxLength(255)
                         ->placeholder('Nom du responsable'),
                     Forms\Components\TextInput::make('localisation')
                         ->maxLength(255)
-                        ->placeholder('Ex: Bâtiment A, 1er étage'),
+                        ->placeholder('Ex: BÃ¢timent A, 1er Ã©tage'),
                     Forms\Components\Toggle::make('is_active')
                         ->label('Actif')
                         ->default(true),
@@ -80,9 +80,9 @@ class ServiceResource extends Resource
                     ->trueLabel('Actifs')
                     ->falseLabel('Inactifs'),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                \Filament\Actions\EditAction::make(),
+                \Filament\Actions\DeleteAction::make(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
@@ -105,3 +105,4 @@ class ServiceResource extends Resource
         ];
     }
 }
+

@@ -17,3 +17,4 @@ class EditCategory extends EditRecord
         ];
     }
 }
+

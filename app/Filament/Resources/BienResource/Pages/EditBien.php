@@ -15,3 +15,4 @@ class EditBien extends EditRecord
         return $this->getResource()::getUrl('index');
     }
 }
+

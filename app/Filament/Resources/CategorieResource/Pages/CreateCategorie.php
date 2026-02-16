@@ -10,3 +10,4 @@ class CreateCategorie extends CreateRecord
         return $this->getResource()::getUrl('index');
     }
 }
+

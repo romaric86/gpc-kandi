@@ -9,17 +9,24 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
-            // 1. Données de référence (pas de dépendances)
-            ServiceSeeder::class,
+            /*
+            |--------------------------------------------------------------------------
+            | 1️⃣ Données de référence (base du système)
+            |--------------------------------------------------------------------------
+            */
             CategorieSeeder::class,
+            ServiceSeeder::class,
             FamilleArticleSeeder::class,
             ParametreSeeder::class,
             ExerciceSeeder::class,
             FournisseurSeeder::class,
 
-            // 2. Utilisateurs (dépend de services)
+            /*
+            |--------------------------------------------------------------------------
+            | 2️⃣ Données dépendantes
+            |--------------------------------------------------------------------------
+            */
             UserSeeder::class,
         ]);
     }
 }
-

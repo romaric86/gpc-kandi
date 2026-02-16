@@ -7,3 +7,4 @@ class CreatePersonnel extends CreateRecord
     protected static string $resource = PersonnelResource::class;
     protected function getRedirectUrl(): string { return $this->getResource()::getUrl('index'); }
 }
+

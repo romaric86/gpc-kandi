@@ -10,3 +10,4 @@ class CreateBien extends CreateRecord
         return $this->getResource()::getUrl('index');
     }
 }
+

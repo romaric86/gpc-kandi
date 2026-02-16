@@ -61,9 +61,9 @@ class FournisseurResource extends Resource
             ->filters([
                 Tables\Filters\SelectFilter::make('type')->options(TypeFournisseurEnum::class),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                \Filament\Actions\EditAction::make(),
+                \Filament\Actions\DeleteAction::make(),
             ]);
     }
 
@@ -76,3 +76,4 @@ class FournisseurResource extends Resource
         ];
     }
 }
+
