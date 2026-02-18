@@ -8,7 +8,13 @@ use App\Models\EntreeStock;
 use App\Models\SortieStock;
 use App\Models\StockCarburant;
 use App\Models\MouvementBien;
+use App\Models\Article;
+use App\Models\EntreeStockLigne;
+use App\Models\SortieStockLigne;
 use App\Observers\AuditObserver;
+use App\Observers\ArticleObserver;
+use App\Observers\EntreeStockLigneObserver;
+use App\Observers\SortieStockLigneObserver;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -33,5 +39,10 @@ class AppServiceProvider extends ServiceProvider
         foreach ($modelsAudites as $model) {
             $model::observe(AuditObserver::class);
         }
+
+        // Nouveaux observers Magasin (automatisation CUMP + alertes)
+        Article::observe(ArticleObserver::class);
+        EntreeStockLigne::observe(EntreeStockLigneObserver::class);
+        SortieStockLigne::observe(SortieStockLigneObserver::class);
     }
 }

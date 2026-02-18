@@ -9,12 +9,14 @@ use App\Enums\NatureEnum;
 use App\Filament\Resources\BienResource\Pages;
 use App\Models\Bien;
 use App\Models\Categorie;
+use App\Models\Service;
 use Filament\Forms;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 class BienResource extends Resource
 {
@@ -43,7 +45,7 @@ class BienResource extends Resource
                         ->searchable()
                         ->required()
                         ->live()
-                        ->afterStateUpdated(function (\Filament\Schemas\Components\Utilities\Set $set, ?string $state) {
+                        ->afterStateUpdated(function (\Filament\Schemas\Components\Utilities\Set $set, $state): void {
                             if (! $state) {
                                 return;
                             }
@@ -70,13 +72,67 @@ class BienResource extends Resource
                         ->maxLength(255)
                         ->placeholder('Ex: Ordinateur HP ProBook 450'),
 
+                    // Service affecté : dynamique + création service (avec génération code unique)
                     Forms\Components\Select::make('service_id')
                         ->label('Service affecté')
-                        // ✅ Version "zéro limitation" : tous les services (actifs + inactifs)
-                        ->relationship('service', 'nom')
-                        ->preload()
+                        ->relationship(
+                            name: 'service',
+                            titleAttribute: 'nom',
+                            modifyQueryUsing: fn (Builder $query) => $query->orderBy('nom')
+                        )
+                        ->getOptionLabelFromRecordUsing(function ($record): string {
+                            $label = $record->nom ?? 'Service';
+                            if (isset($record->is_active) && (int) $record->is_active === 0) {
+                                $label .= ' (Inactif)';
+                            }
+                            return $label;
+                        })
                         ->searchable()
-                        ->required(),
+                        ->preload()
+                        ->required()
+                        ->createOptionForm([
+                            Forms\Components\TextInput::make('nom')
+                                ->label('Nom du service')
+                                ->required()
+                                ->maxLength(255),
+
+                            Forms\Components\Toggle::make('is_active')
+                                ->label('Actif')
+                                ->default(true),
+                        ])
+                        ->createOptionUsing(function (array $data) {
+                            $nom = trim((string) ($data['nom'] ?? ''));
+
+                            if ($nom === '') {
+                                throw new \RuntimeException('Le nom du service est requis.');
+                            }
+
+                            // éviter doublons (nom)
+                            $existing = Service::whereRaw('LOWER(nom) = ?', [mb_strtolower($nom)])->first();
+                            if ($existing) {
+                                return $existing->getKey();
+                            }
+
+                            // générer un code unique (code NOT NULL + unique en BDD)
+                            $raw = preg_replace('/[^A-Za-z0-9]+/', '', $nom);
+                            $baseCode = Str::upper(Str::substr($raw, 0, 6));
+                            $baseCode = $baseCode !== '' ? $baseCode : 'SRV';
+
+                            $code = $baseCode;
+                            $i = 1;
+                            while (Service::where('code', $code)->exists()) {
+                                $code = $baseCode . $i;
+                                $i++;
+                            }
+
+                            $service = Service::create([
+                                'nom' => $nom,
+                                'code' => $code,
+                                'is_active' => (bool) ($data['is_active'] ?? true),
+                            ]);
+
+                            return $service->getKey();
+                        }),
                 ])->columns(2),
 
             \Filament\Schemas\Components\Section::make('Détails techniques')
@@ -92,9 +148,22 @@ class BienResource extends Resource
 
             \Filament\Schemas\Components\Section::make('Valeur et amortissement')
                 ->schema([
-                    Forms\Components\DatePicker::make('date_acquisition')->label('Date d\'acquisition')->required()->default(now()),
-                    Forms\Components\TextInput::make('valeur_acquisition')->label('Valeur d\'acquisition (FCFA)')->numeric()->minValue(0)->prefix('FCFA'),
-                    Forms\Components\TextInput::make('duree_amortissement')->label('Durée amortissement (années)')->numeric()->minValue(1)->helperText('Héritée de la catégorie, modifiable'),
+                    Forms\Components\DatePicker::make('date_acquisition')
+                        ->label('Date d\'acquisition')
+                        ->required()
+                        ->default(now()),
+
+                    Forms\Components\TextInput::make('valeur_acquisition')
+                        ->label('Valeur d\'acquisition (FCFA)')
+                        ->numeric()
+                        ->minValue(0)
+                        ->prefix('FCFA'),
+
+                    Forms\Components\TextInput::make('duree_amortissement')
+                        ->label('Durée amortissement (années)')
+                        ->numeric()
+                        ->minValue(1)
+                        ->helperText('Héritée de la catégorie, modifiable'),
                 ])->columns(3),
 
             \Filament\Schemas\Components\Section::make('État du bien')
@@ -105,16 +174,22 @@ class BienResource extends Resource
                             $nature = static::getNature($get);
 
                             if ($nature === NatureEnum::IMMATERIEL) {
-                                return collect(EtatImmatEnum::cases())->mapWithKeys(fn ($e) => [$e->value => $e->label()]);
+                                return collect(EtatImmatEnum::cases())
+                                    ->mapWithKeys(fn ($e) => [$e->value => $e->label()]);
                             }
 
-                            return collect(EtatBienEnum::cases())->mapWithKeys(fn ($e) => [$e->value => $e->label()]);
+                            return collect(EtatBienEnum::cases())
+                                ->mapWithKeys(fn ($e) => [$e->value => $e->label()]);
                         })
                         ->required()
                         ->default('bon'),
-                    Forms\Components\DatePicker::make('date_expiration')->label('Date d\'expiration')
+
+                    Forms\Components\DatePicker::make('date_expiration')
+                        ->label('Date d\'expiration')
                         ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => static::getNature($get) === NatureEnum::IMMATERIEL),
-                    Forms\Components\Select::make('mode_renouvellement')->options(ModeRenouvellementEnum::class)
+
+                    Forms\Components\Select::make('mode_renouvellement')
+                        ->options(ModeRenouvellementEnum::class)
                         ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => static::getNature($get) === NatureEnum::IMMATERIEL),
                 ])->columns(3),
 
@@ -122,10 +197,23 @@ class BienResource extends Resource
                 ->schema([
                     Forms\Components\Select::make('exercice_id')
                         ->label('Exercice')
-                        ->relationship('exercice', 'annee')
-                        ->default(fn () => \App\Models\Exercice::where('statut', 'ouvert')->latest('annee')->value('id'))
-                        ->required(),
-                    Forms\Components\Textarea::make('observation')->rows(2)->maxLength(1000),
+                        ->relationship(
+                            name: 'exercice',
+                            titleAttribute: 'annee',
+                            modifyQueryUsing: fn (Builder $query) => $query->orderByDesc('annee')
+                        )
+                        ->searchable()
+                        ->preload()
+                        ->required()
+                        ->default(fn () => \App\Models\Exercice::query()
+                            ->where('statut', 'ouvert')
+                            ->orderByDesc('annee')
+                            ->value('id')
+                        ),
+
+                    Forms\Components\Textarea::make('observation')
+                        ->rows(2)
+                        ->maxLength(1000),
                 ])->columns(1),
         ]);
     }
@@ -137,52 +225,94 @@ class BienResource extends Resource
             return null;
         }
 
-        return Categorie::find($catId)?->nature;
+        $nature = Categorie::find($catId)?->nature;
+
+        return $nature instanceof NatureEnum ? $nature : NatureEnum::tryFrom($nature);
     }
 
     protected static function natureLabel(mixed $state): string
     {
-        if ($state instanceof NatureEnum) {
-            return $state->label();
-        }
-
-        return NatureEnum::tryFrom($state)?->label() ?? (string) $state;
+        $enum = $state instanceof NatureEnum ? $state : NatureEnum::tryFrom($state);
+        return $enum?->label() ?? (string) $state;
     }
 
     protected static function natureColor(mixed $state): string
     {
-        if ($state instanceof NatureEnum) {
-            return $state->color();
-        }
-
-        return NatureEnum::tryFrom($state)?->color() ?? 'gray';
+        $enum = $state instanceof NatureEnum ? $state : NatureEnum::tryFrom($state);
+        return $enum?->color() ?? 'gray';
     }
 
     public static function table(Table $table): Table
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('code_inventaire')->label('Code')->badge()->searchable()->sortable()->copyable(),
-                Tables\Columns\TextColumn::make('designation')->label('Désignation')->searchable()->sortable()->limit(40),
-                Tables\Columns\TextColumn::make('categorie.libelle')->label('Catégorie')->sortable(),
-                Tables\Columns\TextColumn::make('categorie.nature')->label('Nature')->badge()
+                Tables\Columns\TextColumn::make('code_inventaire')
+                    ->label('Code')
+                    ->badge()
+                    ->searchable()
+                    ->sortable()
+                    ->copyable(),
+
+                Tables\Columns\TextColumn::make('designation')
+                    ->label('Désignation')
+                    ->searchable()
+                    ->sortable()
+                    ->limit(40),
+
+                Tables\Columns\TextColumn::make('categorie.libelle')
+                    ->label('Catégorie')
+                    ->sortable(),
+
+                Tables\Columns\TextColumn::make('categorie.nature')
+                    ->label('Nature')
+                    ->badge()
                     ->formatStateUsing(fn ($state) => static::natureLabel($state))
                     ->color(fn ($state) => static::natureColor($state)),
-                Tables\Columns\TextColumn::make('service.nom')->label('Service')->sortable(),
-                Tables\Columns\TextColumn::make('etat')->label('État')->badge()
+
+                Tables\Columns\TextColumn::make('service.nom')
+                    ->label('Service')
+                    ->sortable(),
+
+                Tables\Columns\TextColumn::make('etat')
+                    ->label('État')
+                    ->badge()
                     ->formatStateUsing(fn (Bien $record) => $record->getEtatLabel())
                     ->color(fn (Bien $record) => $record->getEtatColor()),
-                Tables\Columns\TextColumn::make('valeur_acquisition')->label('Valeur (FCFA)')->numeric(0, ',', '.')->sortable(),
-                Tables\Columns\TextColumn::make('date_acquisition')->label('Acquisition')->date('d/m/Y')->sortable(),
+
+                Tables\Columns\TextColumn::make('valeur_acquisition')
+                    ->label('Valeur (FCFA)')
+                    ->numeric(0, ',', '.')
+                    ->sortable(),
+
+                Tables\Columns\TextColumn::make('date_acquisition')
+                    ->label('Acquisition')
+                    ->date('d/m/Y')
+                    ->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
-                Tables\Filters\SelectFilter::make('categorie_id')->label('Catégorie')->relationship('categorie', 'libelle'),
-                Tables\Filters\SelectFilter::make('service_id')->label('Service')->relationship('service', 'nom'),
-                Tables\Filters\SelectFilter::make('etat')->options(
-                    collect(EtatBienEnum::cases())->merge(EtatImmatEnum::cases())->mapWithKeys(fn ($e) => [$e->value => $e->label()])
-                ),
-                Tables\Filters\SelectFilter::make('nature')->label('Nature')->options(NatureEnum::class)
+                Tables\Filters\SelectFilter::make('exercice_id')
+                    ->label('Exercice')
+                    ->relationship('exercice', 'annee'),
+
+                Tables\Filters\SelectFilter::make('categorie_id')
+                    ->label('Catégorie')
+                    ->relationship('categorie', 'libelle'),
+
+                Tables\Filters\SelectFilter::make('service_id')
+                    ->label('Service')
+                    ->relationship('service', 'nom'),
+
+                Tables\Filters\SelectFilter::make('etat')
+                    ->options(
+                        collect(EtatBienEnum::cases())
+                            ->merge(EtatImmatEnum::cases())
+                            ->mapWithKeys(fn ($e) => [$e->value => $e->label()])
+                    ),
+
+                Tables\Filters\SelectFilter::make('nature')
+                    ->label('Nature')
+                    ->options(NatureEnum::class)
                     ->query(function (Builder $query, array $data) {
                         if ($data['value'] ?? null) {
                             $query->whereHas('categorie', fn ($q) => $q->where('nature', $data['value']));
@@ -218,3 +348,4 @@ class BienResource extends Resource
         return static::getModel()::actif()->count() ?: null;
     }
 }
+

@@ -4,11 +4,21 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\ArticleResource\Pages;
 use App\Models\Article;
-use Filament\Forms;
-use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
-use Filament\Tables;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\TextInput;
+use Filament\Schemas\Components\Select;
+use Filament\Schemas\Components\Textarea;
+use Filament\Schemas\Components\Toggle;
+use Filament\Schemas\Schema;
 use Filament\Tables\Table;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Filters\Filter;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
 use Illuminate\Database\Eloquent\Builder;
 
 class ArticleResource extends Resource
@@ -20,55 +30,95 @@ class ArticleResource extends Resource
     public static function getNavigationLabel(): string { return 'Articles'; }
     public static function getModelLabel(): string { return 'Article'; }
     public static function getPluralModelLabel(): string { return 'Articles'; }
-    public static function getNavigationSort(): ?int { return 2; }
+    public static function getNavigationSort(): ?int { return 21; }
 
     public static function form(Schema $form): Schema
     {
         return $form->schema([
-            Forms\Components\Section::make('Identification')
+            Section::make('Identification')
                 ->schema([
-                    Forms\Components\TextInput::make('code_article')
+                    TextInput::make('code_article')
                         ->label('Code article')
                         ->required()
                         ->unique(ignoreRecord: true)
-                        ->maxLength(50),
-                    Forms\Components\TextInput::make('designation')
-                        ->label('DÃ©signation')
+                        ->maxLength(50)
+                        ->placeholder('Auto-généré si vide'),
+                    
+                    TextInput::make('designation')
+                        ->label('Désignation')
                         ->required()
-                        ->maxLength(255),
-                    Forms\Components\Select::make('famille_id')
+                        ->maxLength(255)
+                        ->placeholder('Ex: Rame papier A4 80g'),
+                    
+                    Select::make('famille_id')
                         ->label('Famille')
-                        ->relationship('famille', 'libelle', fn (Builder $query) => $query->actif())
-                        ->preload()->searchable()->required(),
-                    Forms\Components\TextInput::make('unite_mesure')
-                        ->label('UnitÃ© de mesure')
+                        ->relationship('famille', 'libelle', fn (Builder $query) => $query->where('is_active', true))
+                        ->preload()
+                        ->searchable()
                         ->required()
-                        ->placeholder('Ex: Rame, PiÃ¨ce, BoÃ®te, Bidon'),
+                        ->createOptionForm([
+                            TextInput::make('code')->required()->maxLength(10),
+                            TextInput::make('libelle')->required()->maxLength(100),
+                            Textarea::make('description'),
+                        ]),
+                    
+                    TextInput::make('unite_mesure')
+                        ->label('Unité de mesure')
+                        ->required()
+                        ->placeholder('Ex: Rame, Pièce, Boîte, Bidon')
+                        ->datalist(['Rame', 'Pièce', 'Boîte', 'Bidon', 'Carton', 'Litre', 'Kg', 'Paquet']),
                 ])->columns(2),
 
-            Forms\Components\Section::make('Stock et seuils')
+            Section::make('Stock et seuils')
                 ->schema([
-                    Forms\Components\TextInput::make('stock_actuel')
+                    TextInput::make('stock_actuel')
                         ->label('Stock actuel')
-                        ->numeric()->default(0),
-                    Forms\Components\TextInput::make('stock_minimum')
+                        ->numeric()
+                        ->default(0)
+                        ->minValue(0)
+                        ->step(0.01),
+                    
+                    TextInput::make('stock_minimum')
                         ->label('Stock minimum (seuil alerte)')
-                        ->numeric()->default(0),
-                    Forms\Components\TextInput::make('stock_maximum')
+                        ->numeric()
+                        ->default(0)
+                        ->minValue(0)
+                        ->step(0.01)
+                        ->helperText('Alerte générée si stock <= cette valeur'),
+                    
+                    TextInput::make('stock_maximum')
                         ->label('Stock maximum')
-                        ->numeric(),
-                    Forms\Components\TextInput::make('prix_unitaire_moyen')
+                        ->numeric()
+                        ->minValue(0)
+                        ->step(0.01)
+                        ->helperText('Facultatif - Alerte surstockage si dépassé'),
+                    
+                    TextInput::make('prix_unitaire_moyen')
                         ->label('Prix unitaire moyen (CUMP)')
-                        ->numeric()->prefix('FCFA')->default(0),
+                        ->numeric()
+                        ->prefix('FCFA')
+                        ->default(0)
+                        ->minValue(0)
+                        ->step(0.01)
+                        ->helperText('Calculé automatiquement lors des entrées'),
                 ])->columns(2),
 
-            Forms\Components\Section::make('DÃ©tails')
+            Section::make('Détails')
                 ->schema([
-                    Forms\Components\TextInput::make('emplacement')
-                        ->placeholder('Ex: Ã‰tagÃ¨re A3'),
-                    Forms\Components\Textarea::make('description')->rows(2),
-                    Forms\Components\Toggle::make('is_active')
-                        ->label('Actif')->default(true),
+                    TextInput::make('emplacement')
+                        ->label('Emplacement')
+                        ->placeholder('Ex: Étagère A3, Rayonnage B2')
+                        ->maxLength(100),
+                    
+                    Textarea::make('description')
+                        ->label('Description')
+                        ->rows(3)
+                        ->placeholder('Détails complémentaires sur l\'article'),
+                    
+                    Toggle::make('is_active')
+                        ->label('Article actif')
+                        ->default(true)
+                        ->helperText('Un article inactif n\'apparaît plus dans les formulaires'),
                 ])->columns(2),
         ]);
     }
@@ -77,42 +127,113 @@ class ArticleResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('code_article')
-                    ->label('Code')->badge()->searchable()->sortable(),
-                Tables\Columns\TextColumn::make('designation')
-                    ->label('DÃ©signation')->searchable()->sortable()->limit(35),
-                Tables\Columns\TextColumn::make('famille.libelle')
-                    ->label('Famille')->sortable(),
-                Tables\Columns\TextColumn::make('unite_mesure')
-                    ->label('UnitÃ©'),
-                Tables\Columns\TextColumn::make('stock_actuel')
-                    ->label('Stock')
-                    ->numeric(0)
+                TextColumn::make('code_article')
+                    ->label('Code')
+                    ->badge()
+                    ->searchable()
                     ->sortable()
-                    ->color(fn (Article $record) => $record->statut_stock_color),
-                Tables\Columns\TextColumn::make('stock_minimum')
-                    ->label('Seuil min')
-                    ->numeric(0),
-                Tables\Columns\TextColumn::make('prix_unitaire_moyen')
-                    ->label('CUMP (FCFA)')
-                    ->numeric(0, ',', '.')
-                    ->sortable(),
-                Tables\Columns\IconColumn::make('is_active')
-                    ->label('Actif')->boolean(),
+                    ->copyable(),
+                
+                TextColumn::make('designation')
+                    ->label('Désignation')
+                    ->searchable()
+                    ->sortable()
+                    ->limit(40)
+                    ->tooltip(function (TextColumn $column): ?string {
+                        $state = $column->getState();
+                        return strlen($state) > 40 ? $state : null;
+                    }),
+                
+                TextColumn::make('famille.libelle')
+                    ->label('Famille')
+                    ->sortable()
+                    ->badge()
+                    ->color('gray'),
+                
+                TextColumn::make('unite_mesure')
+                    ->label('Unité')
+                    ->badge()
+                    ->color('info'),
+                
+                TextColumn::make('stock_actuel')
+                    ->label('Stock')
+                    ->numeric(2)
+                    ->sortable()
+                    ->badge()
+                    ->color(function (Article $record): string {
+                        return $record->statut_stock_color;
+                    })
+                    ->icon(function (Article $record): ?string {
+                        return match ($record->statut_stock) {
+                            'rupture' => 'heroicon-o-exclamation-triangle',
+                            'critique' => 'heroicon-o-exclamation-circle',
+                            'bas' => 'heroicon-o-exclamation-circle',
+                            default => null,
+                        };
+                    }),
+                
+                TextColumn::make('stock_minimum')
+                    ->label('Seuil min.')
+                    ->numeric(2)
+                    ->toggleable(isToggledHiddenByDefault: true),
+                
+                TextColumn::make('prix_unitaire_moyen')
+                    ->label('CUMP')
+                    ->numeric(0, '.', ' ')
+                    ->suffix(' FCFA')
+                    ->sortable()
+                    ->toggleable(),
+                
+                TextColumn::make('valeur_stock')
+                    ->label('Valeur stock')
+                    ->getStateUsing(fn (Article $record): float => $record->valeur_stock)
+                    ->numeric(0, '.', ' ')
+                    ->suffix(' FCFA')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                
+                IconColumn::make('is_active')
+                    ->label('Actif')
+                    ->boolean()
+                    ->toggleable(),
             ])
             ->filters([
-                Tables\Filters\SelectFilter::make('famille_id')
+                SelectFilter::make('famille_id')
                     ->label('Famille')
-                    ->relationship('famille', 'libelle'),
-                Tables\Filters\TernaryFilter::make('is_active')->label('Statut'),
-                Tables\Filters\Filter::make('en_alerte')
+                    ->relationship('famille', 'libelle')
+                    ->multiple()
+                    ->preload(),
+                
+                TernaryFilter::make('is_active')
+                    ->label('Statut')
+                    ->placeholder('Tous')
+                    ->trueLabel('Actifs seulement')
+                    ->falseLabel('Inactifs seulement'),
+                
+                Filter::make('en_alerte')
                     ->label('En alerte stock')
-                    ->query(fn (Builder $query) => $query->enAlerte()),
+                    ->query(fn (Builder $query): Builder => $query->enAlerte())
+                    ->toggle(),
+                
+                Filter::make('en_rupture')
+                    ->label('En rupture')
+                    ->query(fn (Builder $query): Builder => $query->enRupture())
+                    ->toggle(),
             ])
-            ->recordActions([
-                \Filament\Actions\EditAction::make(),
-                \Filament\Actions\DeleteAction::make(),
-            ]);
+            ->actions([
+                EditAction::make(),
+                DeleteAction::make()
+                    ->requiresConfirmation()
+                    ->modalDescription('Attention : supprimer cet article supprimera aussi son historique de mouvements.'),
+            ])
+            ->bulkActions([
+                \Filament\Actions\DeleteBulkAction::make()
+                    ->requiresConfirmation(),
+            ])
+            ->defaultSort('designation')
+            ->emptyStateIcon('heroicon-o-clipboard-document-list')
+            ->emptyStateHeading('Aucun article')
+            ->emptyStateDescription('Commencez par créer votre premier article du magasin.');
     }
 
     public static function getPages(): array
@@ -126,12 +247,18 @@ class ArticleResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        return static::getModel()::enAlerte()->count() ?: null;
+        $count = static::getModel()::enAlerte()->count();
+        return $count > 0 ? (string) $count : null;
     }
 
     public static function getNavigationBadgeColor(): ?string
     {
         return 'danger';
     }
-}
 
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        $count = static::getModel()::enAlerte()->count();
+        return $count > 0 ? "{$count} article(s) en alerte stock" : null;
+    }
+}
